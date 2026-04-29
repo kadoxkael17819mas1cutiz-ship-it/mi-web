@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Intercambio Seguro</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js"></script>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(135deg, #0f172a, #020617);
+    color: white;
+    text-align: center;
+}
+.container {
+    background: #1e293b;
+    padding: 25px;
+    margin: 50px auto;
+    width: 320px;
+    border-radius: 12px;
+}
+input, button {
+    width: 90%;
+    padding: 10px;
+    margin: 8px;
+    border-radius: 6px;
+    border: none;
+}
+button { background: #22c55e; color: white; cursor: pointer; }
+.locked { background: gray; }
+</style>
+</head>
+
+<body>
+
+<div class="container" id="auth">
+    <h2>🔐 Acceso</h2>
+    <input type="email" id="email" placeholder="Correo">
+    <input type="password" id="pass" placeholder="Contraseña">
+    <button onclick="registrar()">Crear cuenta</button>
+    <button onclick="login()">Iniciar sesión</button>
+</div>
+
+<div class="container" id="panel" style="display:none;">
+    <h2 id="user"></h2>
+
+    <p id="pago">Pago: ❌</p>
+    <p id="carro">Carro: ❌</p>
+
+    <button onclick="setCarro()">Ya entregué el carro</button>
+    <button id="btnPago" class="locked" onclick="pagar()">Proceder pago</button>
+
+    <h3 id="final"></h3>
+</div>
+
+<script>
+// 🔴 CONFIG FIREBASE
+const firebaseConfig = {
+  apiKey: "TU_API_KEY",
+  authDomain: "TU_PROYECTO.firebaseapp.com",
+  databaseURL: "https://TU_PROYECTO-default-rtdb.firebaseio.com",
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.database().ref("intercambio");
+
+// REGISTRO
+function registrar() {
+    auth.createUserWithEmailAndPassword(
+        email.value, pass.value
+    ).catch(e => alert(e.message));
+}
+
+// LOGIN
+function login() {
+    auth.signInWithEmailAndPassword(
+        email.value, pass.value
+    ).catch(e => alert(e.message));
+}
+
+// DETECTAR LOGIN
+auth.onAuthStateChanged(user => {
+    if (user) {
+        document.getElementById("auth").style.display = "none";
+        document.getElementById("panel").style.display = "block";
+        document.getElementById("user").innerText = user.email;
+
+        // escuchar estado en tiempo real
+        db.on("value", snap => {
+            let data = snap.val() || {};
+
+            pago.innerText = "Pago: " + (data.pago ? "✅" : "❌");
+            carro.innerText = "Carro: " + (data.carro ? "✅" : "❌");
+
+            if (data.carro) {
+                btnPago.classList.remove("locked");
+            }
+
+            if (data.carro && data.pago) {
+                final.innerText = "✅ COMPLETADO";
+            }
+        });
+    }
+});
+
+// BOTONES
+function setCarro() {
+    db.update({ carro: true });
+}
+
+function pagar() {
+    db.update({ pago: true });
+}
+</script>
+
+</body>
+</html>
